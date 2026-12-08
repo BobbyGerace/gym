@@ -6,6 +6,13 @@ import { ExerciseController } from "./exercise";
 import { DbController } from "./db";
 import { Exercise } from "../lib/exercise";
 import { findChangedFiles } from "../lib/findChangedFiles";
+import { uncommittedChanges } from "../lib/git";
+import { yNPrompt } from "../lib/prompt";
+
+// mock-fs files aren't visible to a real git process, so stub git out. By
+// default the workouts are in a clean repository.
+jest.mock("../lib/git", () => ({ uncommittedChanges: jest.fn() }));
+jest.mock("../lib/prompt", () => ({ yNPrompt: jest.fn() }));
 
 const workout1 = `
   ---
@@ -50,6 +57,11 @@ const workout3 = `
 `;
 
 describe("ExerciseController", () => {
+  beforeEach(() => {
+    jest.mocked(uncommittedChanges).mockReset().mockReturnValue([]);
+    jest.mocked(yNPrompt).mockReset();
+  });
+
   describe("rename", () => {
     beforeEach(() => {
       mockFs({
@@ -152,6 +164,106 @@ describe("ExerciseController", () => {
         fs.utimesSync("workouts/2023-09-24.gym", later, later);
         const { updated } = await findChangedFiles(testConfig, db);
         expect(updated).toEqual(["2023-09-24.gym"]);
+      });
+    });
+
+    test("refuses while the workouts have uncommitted changes", async () => {
+      jest
+        .mocked(uncommittedChanges)
+        .mockReturnValue([" M workouts/2023-09-24.gym"]);
+
+      await Database.initializeDatabase(":memory:", async (db) => {
+        await new DbController(testConfig).sync({ yes: true, silent: true });
+
+        await expect(
+          new ExerciseController(testConfig).rename(
+            "Deadlift",
+            "Sumo Deadlift",
+            {}
+          )
+        ).rejects.toThrow(
+          "./workouts has uncommitted changes. Commit or stash them first, so git can undo the rename:\n M workouts/2023-09-24.gym"
+        );
+
+        const exercise = new Exercise(testConfig, db);
+        expect(await exercise.getExerciseByName("Deadlift")).not.toBeNull();
+        expect(fs.readFileSync("workouts/2023-09-24.gym", "utf-8")).toBe(
+          workout1
+        );
+      });
+    });
+
+    test("asks before renaming without git, and stops on no", async () => {
+      jest.mocked(uncommittedChanges).mockReturnValue(null);
+      jest.mocked(yNPrompt).mockResolvedValue(false);
+      jest.spyOn(console, "log").mockImplementation();
+
+      await Database.initializeDatabase(":memory:", async (db) => {
+        await new DbController(testConfig).sync({ yes: true, silent: true });
+        await new ExerciseController(testConfig).rename(
+          "Deadlift",
+          "Sumo Deadlift",
+          {}
+        );
+
+        expect(yNPrompt).toHaveBeenCalledWith("Continue?");
+        const exercise = new Exercise(testConfig, db);
+        expect(await exercise.getExerciseByName("Deadlift")).not.toBeNull();
+        expect(fs.readFileSync("workouts/2023-09-24.gym", "utf-8")).toBe(
+          workout1
+        );
+      });
+    });
+
+    test("renames without git when the user says yes", async () => {
+      jest.mocked(uncommittedChanges).mockReturnValue(null);
+      jest.mocked(yNPrompt).mockResolvedValue(true);
+      jest.spyOn(console, "log").mockImplementation();
+
+      await Database.initializeDatabase(":memory:", async (db) => {
+        await new DbController(testConfig).sync({ yes: true, silent: true });
+        await new ExerciseController(testConfig).rename(
+          "Deadlift",
+          "Sumo Deadlift",
+          {}
+        );
+
+        const exercise = new Exercise(testConfig, db);
+        expect(await exercise.getExerciseByName("Sumo Deadlift")).not.toBeNull();
+        expect(
+          fs.readFileSync("workouts/2023-09-24.gym", "utf-8")
+        ).toContain("# Sumo Deadlift");
+      });
+    });
+
+    test("keeps the old name in the database when a file write fails", async () => {
+      await Database.initializeDatabase(":memory:", async (db) => {
+        await new DbController(testConfig).sync({ yes: true, silent: true });
+
+        const writeFileSync = fs.writeFileSync;
+        let writes = 0;
+        const spy = jest
+          .spyOn(fs, "writeFileSync")
+          .mockImplementation((file: any, data: any, options?: any) => {
+            if (++writes === 2) throw new Error("disk full");
+            writeFileSync(file, data, options);
+          });
+
+        try {
+          await expect(
+            new ExerciseController(testConfig).rename(
+              "Deadlift",
+              "Sumo Deadlift",
+              {}
+            )
+          ).rejects.toThrow("disk full");
+        } finally {
+          spy.mockRestore();
+        }
+
+        const exercise = new Exercise(testConfig, db);
+        expect(await exercise.getExerciseByName("Deadlift")).not.toBeNull();
+        expect(await exercise.getExerciseByName("Sumo Deadlift")).toBeNull();
       });
     });
 

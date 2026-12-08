@@ -31,15 +31,15 @@ export class Exercise {
     ]);
   }
 
+  // Run inside a transaction; the rename command wraps it in one together
+  // with the file writes.
   async merge(fromId: number, intoId: number) {
-    await this.db.withTransaction(async () => {
-      await this.db.query(
-        "update exercise_instance set exercise_id = ? where exercise_id = ?;",
-        [intoId, fromId]
-      );
+    await this.db.query(
+      "update exercise_instance set exercise_id = ? where exercise_id = ?;",
+      [intoId, fromId]
+    );
 
-      await this.db.query("delete from exercise where id = ?;", [fromId]);
-    });
+    await this.db.query("delete from exercise where id = ?;", [fromId]);
   }
 
   async getExerciseByName(name: string): Promise<ExerciseRow | null> {
