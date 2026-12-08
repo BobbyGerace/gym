@@ -1,6 +1,7 @@
 import { Config } from "./config";
 import { Database } from "./database";
 import { Workout, Exercise, Set } from "./parser/ast";
+import type { ParsedWorkoutFile } from "./parseWorkoutFiles";
 import path from "path";
 
 type ExerciseWithId = Exercise & { id: number };
@@ -25,7 +26,13 @@ export class PersistWorkout {
     else return matches[0];
   }
 
-  async saveWorkout(filePath: string, ast: Workout): Promise<number> {
+  // fileMtime is the file's mtime, read before its contents. Sync treats the
+  // file as changed once its mtime differs; null always counts as changed.
+  async saveWorkout(
+    filePath: string,
+    ast: Workout,
+    fileMtime: number | null
+  ): Promise<number> {
     const fileName = path.parse(filePath).base;
     await this.deleteWorkout(fileName);
 
@@ -33,6 +40,7 @@ export class PersistWorkout {
       fileName,
       JSON.stringify(ast.frontMatter), // frontMatter
       this.dateFromFileName(fileName),
+      fileMtime,
       new Date().toISOString(), // createdAt
       new Date().toISOString(), // updatedAt
     ];
@@ -41,8 +49,8 @@ export class PersistWorkout {
     // of the workout
     const rows = await this.db.query<{ id: number }>(
       `
-      INSERT INTO workout (file_name, front_matter, workout_date, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?)
+      INSERT INTO workout (file_name, front_matter, workout_date, file_mtime, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?)
       RETURNING id;
     `,
       args
@@ -55,10 +63,10 @@ export class PersistWorkout {
 
   // Run inside a transaction: each statement otherwise commits on its own,
   // and every commit waits for the disk.
-  async saveWorkouts(workouts: { file: string; ast: Workout }[]) {
-    for (const { file, ast } of workouts) {
+  async saveWorkouts(workouts: ParsedWorkoutFile[]) {
+    for (const { file, ast, mtime } of workouts) {
       try {
-        await this.saveWorkout(file, ast);
+        await this.saveWorkout(file, ast, mtime);
       } catch (e) {
         if (e instanceof Error)
           throw new Error(`Problem saving file ${file}: ${e.message}`);
@@ -219,6 +227,15 @@ export class PersistWorkout {
         frontMatter: JSON.parse(row.frontMatter ?? "{}"),
       };
     });
+  }
+
+  // Records a workout file's new mtime after rewriting it in place, when the
+  // database already matches the new contents.
+  async recordFileMtime(fileName: string, fileMtime: number): Promise<void> {
+    await this.db.query(
+      `UPDATE workout SET file_mtime = ?, updated_at = ? WHERE file_name = ?;`,
+      [fileMtime, new Date().toISOString(), fileName]
+    );
   }
 
   async deleteWorkout(fileName: string): Promise<void> {

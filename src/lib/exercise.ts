@@ -25,45 +25,14 @@ export class Exercise {
   }
 
   async rename(id: number, newName: string) {
-    await this.db.withTransaction(async () => {
-      // Update workout.updated_at for all the workouts that contain this exercise
-      // This is necessary to prevent a database sync
-      await this.db.query(
-        `
-        update workout
-        set updated_at = datetime('now')
-        where id in (
-          select workout_id
-          from exercise_instance
-          where exercise_id = ?
-        );
-      `,
-        [id]
-      );
-      await this.db.query("update exercise set name = ? where id = ?;", [
-        newName,
-        id,
-      ]);
-    });
+    await this.db.query("update exercise set name = ? where id = ?;", [
+      newName,
+      id,
+    ]);
   }
 
   async merge(fromId: number, intoId: number) {
     await this.db.withTransaction(async () => {
-      // Update workout.updated_at for all the workouts that contain this exercise
-      // This is necessary to prevent a database sync
-      await this.db.query(
-        `
-        update workout
-        set updated_at = datetime('now')
-        where id in (
-          select workout_id
-          from exercise_instance
-          where exercise_id = ?
-        );
-      `,
-        [fromId]
-      );
-
       await this.db.query(
         "update exercise_instance set exercise_id = ? where exercise_id = ?;",
         [intoId, fromId]

@@ -1,7 +1,7 @@
 import sqlite3 from "sqlite3";
 import fs from "fs";
 
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export class Database {
   private db: sqlite3.Database;
@@ -58,6 +58,7 @@ export class Database {
               file_name TEXT NOT NULL,
               front_matter JSON,
               workout_date DATETIME NOT NULL,
+              file_mtime REAL,
               created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
               updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
               UNIQUE(file_name)

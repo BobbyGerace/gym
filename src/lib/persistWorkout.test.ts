@@ -44,7 +44,7 @@ test("saves workout", async () => {
     const fileName = "2023-09-24.gym";
 
     const ast = parseWorkout(workout1);
-    await new PersistWorkout(db, defaultConfig).saveWorkout(fileName, ast);
+    await new PersistWorkout(db, defaultConfig).saveWorkout(fileName, ast, null);
 
     const wRows = await db.query<any>("select * from workout");
     const exRows = await db.query<any>("select * from exercise");
@@ -64,8 +64,8 @@ test("saves workout", async () => {
 test("creates exercises correctly", async () => {
   await Database.initializeDatabase(":memory:", async (db) => {
     const persist = new PersistWorkout(db, defaultConfig);
-    await persist.saveWorkout("2023-09-24.gym", parseWorkout(workout1));
-    await persist.saveWorkout("2023-09-25.gym", parseWorkout(workout2));
+    await persist.saveWorkout("2023-09-24.gym", parseWorkout(workout1), null);
+    await persist.saveWorkout("2023-09-25.gym", parseWorkout(workout2), null);
 
     const exRows = await db.query<any>("select * from exercise");
 
@@ -78,7 +78,7 @@ test("removes workout", async () => {
     const fileName = "2023-09-24.gym";
 
     const persist = new PersistWorkout(db, defaultConfig);
-    await persist.saveWorkout(fileName, parseWorkout(workout1));
+    await persist.saveWorkout(fileName, parseWorkout(workout1), null);
     await persist.deleteWorkout(fileName);
 
     const wRows = await db.query<any>("select * from workout");
@@ -97,8 +97,8 @@ test("overwrites workout", async () => {
     const fileName = "2023-09-24.gym";
 
     const persist = new PersistWorkout(db, defaultConfig);
-    await persist.saveWorkout(fileName, parseWorkout(workout1));
-    await persist.saveWorkout(fileName, parseWorkout(workout2));
+    await persist.saveWorkout(fileName, parseWorkout(workout1), null);
+    await persist.saveWorkout(fileName, parseWorkout(workout2), null);
 
     const wRows = await db.query<any>("select * from workout");
     const exRows = await db.query<any>("select * from exercise");

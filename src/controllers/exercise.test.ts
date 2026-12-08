@@ -5,6 +5,7 @@ import { testConfig } from "../lib/config";
 import { ExerciseController } from "./exercise";
 import { DbController } from "./db";
 import { Exercise } from "../lib/exercise";
+import { findChangedFiles } from "../lib/findChangedFiles";
 
 const workout1 = `
   ---
@@ -115,6 +116,42 @@ describe("ExerciseController", () => {
           "utf-8"
         );
         expect(file2).toBe(workout2);
+      });
+    });
+
+    test("leaves the renamed workouts in sync", async () => {
+      await Database.initializeDatabase(":memory:", async (db) => {
+        await new DbController(testConfig).sync({ yes: true, silent: true });
+        await new ExerciseController(testConfig).rename(
+          "Deadlift",
+          "Sumo Deadlift",
+          {}
+        );
+
+        expect(await findChangedFiles(testConfig, db)).toEqual({
+          created: [],
+          updated: [],
+          deleted: [],
+        });
+      });
+    });
+
+    test("picks up edits made right after a rename", async () => {
+      await Database.initializeDatabase(":memory:", async (db) => {
+        await new DbController(testConfig).sync({ yes: true, silent: true });
+        await new ExerciseController(testConfig).rename(
+          "Deadlift",
+          "Sumo Deadlift",
+          {}
+        );
+
+        // mock-fs mtimes are in whole milliseconds, so set one explicitly
+        // rather than rely on the clock ticking between the two writes.
+        const later = new Date(Date.now() + 1000);
+        fs.appendFileSync("workouts/2023-09-24.gym", "\n# Curl\n30x10\n");
+        fs.utimesSync("workouts/2023-09-24.gym", later, later);
+        const { updated } = await findChangedFiles(testConfig, db);
+        expect(updated).toEqual(["2023-09-24.gym"]);
       });
     });
 

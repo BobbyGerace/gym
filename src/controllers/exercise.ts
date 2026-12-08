@@ -1,6 +1,7 @@
 import { Config } from "../lib/config";
 import { Database } from "../lib/database";
 import { Exercise, RepMax } from "../lib/exercise";
+import { PersistWorkout } from "../lib/persistWorkout";
 import { formatDate } from "../lib/util";
 import fs from "fs";
 import path from "path";
@@ -40,11 +41,15 @@ export class ExerciseController {
         await exercise.rename(oldEx.id, newName);
       }
 
-      for (const h of history) {
+      // The database already has the new name, so record each rewritten
+      // file's new mtime to keep sync from re-importing it.
+      const persist = new PersistWorkout(db, this.config);
+      const fileNames = [...new Set(history.map((h) => h.fileName))];
+      for (const fileName of fileNames) {
         const filePath = path.join(
           process.cwd(),
           this.config.workoutDir,
-          h.fileName
+          fileName
         );
 
         const file = fs.readFileSync(filePath, "utf-8");
@@ -54,6 +59,7 @@ export class ExerciseController {
           newEx?.name ?? newName
         );
         fs.writeFileSync(filePath, newFile);
+        await persist.recordFileMtime(fileName, fs.statSync(filePath).mtimeMs);
       }
     });
   };

@@ -30,7 +30,7 @@ test("getRepMaxPrs should get all rep max prs for an exercise", async () => {
     const exercise = new Exercise(getConfig(), db);
     for (let i = 0; i < workouts.length; i++) {
       const ast = parseWorkout(workouts[i]);
-      await persist.saveWorkout(`2023-08-0${i + 1}.gym`, ast);
+      await persist.saveWorkout(`2023-08-0${i + 1}.gym`, ast, null);
     }
     const exerciseId = (await exercise.getExerciseByName("Deadlift"))!.id;
     const prs = await exercise.getRepMaxPrs(exerciseId);
@@ -146,7 +146,7 @@ test("getExerciseByName should get the exercise", async () => {
     const ex = new Exercise(getConfig(), db);
     for (let i = 0; i < workouts.length; i++) {
       const ast = parseWorkout(workouts[i]);
-      await persist.saveWorkout(`2023-08-0${i + 1}.gym`, ast);
+      await persist.saveWorkout(`2023-08-0${i + 1}.gym`, ast, null);
     }
     const exercise = await ex.getExerciseByName("Deadlift");
 
@@ -160,7 +160,7 @@ test("getExerciseByName should be case insensitive", async () => {
     const ex = new Exercise(getConfig(), db);
     for (let i = 0; i < workouts.length; i++) {
       const ast = parseWorkout(workouts[i]);
-      await persist.saveWorkout(`2023-08-0${i + 1}.gym`, ast);
+      await persist.saveWorkout(`2023-08-0${i + 1}.gym`, ast, null);
     }
     const exercise = await ex.getExerciseByName("dEaDlIfT");
 

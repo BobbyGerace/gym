@@ -10,8 +10,6 @@
 
 - **PR rep range is not configurable** (`src/lib/exercise.ts`): `MAX_REPS_FOR_PRS` is hardcoded to 12. Should be a config option.
 
-- **Unreliable change detection** (`src/lib/findChangedFiles.ts`): Uses `Math.max(atime, mtime, ctime)` — `atime` is often disabled on modern systems and `ctime` changes on permission updates. Use `mtime` only.
-
 - **`-N` flag undocumented** (`gym workout history`): The name filter flag exists in the CLI but is missing from the README.
 
 - **Excercises can't start with certain characters**: `#`, `&`, and `//`. This is probably fine, but it should at least be documented.
