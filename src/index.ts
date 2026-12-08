@@ -102,7 +102,7 @@ db.command("rebuild")
 
 db.command("sync")
   .description("Parse all workouts and bring the database up to date")
-  .option("-y", "--yes", "Automatically accept changes")
+  .option("-y, --yes", "Automatically accept changes")
   .action(route(dbController.sync));
 
 const workout = program.command("workout").alias("w");
