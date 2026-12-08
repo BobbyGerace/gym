@@ -1,8 +1,6 @@
 import { Config } from "./config";
 import { Database } from "./database";
 
-const MAX_REPS_FOR_PRS = 12;
-
 type ExerciseRow = { id: number; name: string };
 export type RepMax = {
   reps: number;
@@ -61,7 +59,7 @@ export class Exercise {
 
     // This feels kinda horrible, but it works. We can always refactor if
     // performance becomes an issue
-    for (let i = 1; i <= MAX_REPS_FOR_PRS; i++) {
+    for (let i = 1; i <= this.config.maxRepsForPrs; i++) {
       results = results.concat(
         await this.db.query<RepMax>(
           `

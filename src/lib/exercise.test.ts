@@ -140,6 +140,27 @@ test("getRepMaxPrs should get all rep max prs for an exercise", async () => {
   });
 });
 
+test("getRepMaxPrs goes up to maxRepsForPrs reps", async () => {
+  await Database.initializeDatabase(":memory:", async (db) => {
+    await new PersistWorkout(db, defaultConfig).saveWorkout(
+      "2023-08-01.gym",
+      parseWorkout("# Deadlift\n135x15"),
+      null
+    );
+
+    const prRepsUpTo = async (maxRepsForPrs: number) => {
+      const exercise = new Exercise({ ...defaultConfig, maxRepsForPrs }, db);
+      const exerciseId = (await exercise.getExerciseByName("Deadlift"))!.id;
+      return (await exercise.getRepMaxPrs(exerciseId)).map((pr) => pr.reps);
+    };
+
+    expect(await prRepsUpTo(3)).toEqual([1, 2, 3]);
+    expect(await prRepsUpTo(15)).toEqual(
+      Array.from({ length: 15 }, (_, i) => i + 1)
+    );
+  });
+});
+
 test("getExerciseByName should get the exercise", async () => {
   await Database.initializeDatabase(":memory:", async (db) => {
     const persist = new PersistWorkout(db, defaultConfig);

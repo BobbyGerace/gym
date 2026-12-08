@@ -8,6 +8,7 @@ export type Config = {
   workoutDir: string;
   unitSystem: "imperial" | "metric";
   e1rmFormula: "brzycki" | "epley";
+  maxRepsForPrs: number;
   afterSaveGitAction: "commit" | "commit-push" | "none";
   locale: string;
 };
@@ -19,6 +20,7 @@ export const defaultConfig: Config = {
   workoutDir: "./workouts",
   unitSystem: "imperial",
   e1rmFormula: "brzycki",
+  maxRepsForPrs: 12,
   afterSaveGitAction: "none",
   locale: "en-US",
 };
