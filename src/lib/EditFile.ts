@@ -205,7 +205,6 @@ export class EditFile {
       if (andPush) {
         await this.runCommand("git", ["push"]);
       }
-      await this.runCommand("git", ["push"]);
     } catch {
       logger.error("Error committing and pushing to git.");
     }

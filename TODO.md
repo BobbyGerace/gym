@@ -1,9 +1,5 @@
 # TODO
 
-## Bugs
-
-- **Double Git Push** (`src/lib/EditFile.ts` ~line 208): An unconditional `git push` runs after the conditional one, causing a push regardless of `afterSaveGitAction` config. Remove the second call.
-
 ## Issues
 
 - **Separate transactions for every workout in `gym db sync`**: Adds a substantial amount of time when there are a lot of files, making the command multiple minutes for ~400 files when it should be sub-second.
