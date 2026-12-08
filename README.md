@@ -45,6 +45,8 @@ gym workout new --template templates/upper-body.gym
 gym workout new --template <(./my-531-generator --week 1 --training-max 225)
 ```
 
+`gym workout new` sets the front matter's `date:` to the workout's date (`--date`, or today) and, with `--name`, its `name:`. Each replaces the template's line where it stands, so a template controls the order of its fields. Without `--name`, a template's `name:` is used in the file name.
+
 ### Workout Syntax
 
 Workouts are defined using a simple DSL. They may optionally include a YAML-like front matter. Here's an example workout:

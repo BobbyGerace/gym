@@ -12,6 +12,7 @@ import { formatErrorMessage } from "../lib/formatErrorMessage";
 import { logger } from "../lib/logger";
 import { toJson } from "../lib/toJson";
 import { EditFile } from "../lib/EditFile";
+import { newWorkoutContents } from "../lib/newWorkout";
 
 export class WorkoutController {
   private config: Config;
@@ -80,13 +81,16 @@ export class WorkoutController {
       if (await changedFilesPrompt(this.config, db)) {
         await new DbController(this.config).sync({ yes: true });
       }
-      const { template, date, name } = options;
+      const { template, date } = options;
       const workoutDate = date ?? dateToYMD(new Date());
+      const { contents: fileContents, name } = newWorkoutContents(
+        template ? getFileFromTemplate(template) : "",
+        {
+          name: options.name,
+          formattedDate: formatDate(workoutDate, this.config.locale),
+        }
+      );
       const fileName = this.fileNameFromDateAndName(workoutDate, name);
-
-      let fileContents = template ? getFileFromTemplate(template) : "";
-
-      fileContents = this.setFrontMatter(fileContents, workoutDate, name);
 
       const filePath = this.workoutPath(fileName);
       if (!fs.existsSync(this.config.workoutDir)) {
@@ -178,20 +182,6 @@ export class WorkoutController {
     return fileName;
   }
 
-  private setFrontMatter(fileContents: string, date: string, name?: string) {
-    let result = fileContents;
-
-    // Only add the line if it doesn't already exist
-    const hasDateLine = fileContents.match(/^\s*date\s*:.*$/gm);
-    const hasNameLine = fileContents.match(/^\s*name\s*:.*$/gm);
-
-    const nameLine = name && !hasNameLine ? `name: ${name}\n` : "";
-    const dateLine = !hasDateLine
-      ? `date: ${formatDate(date, this.config.locale)}\n`
-      : "";
-
-    return insertIntoFrontMatter(result, nameLine + dateLine);
-  }
 }
 
 const leftPad02 = (str: string): string =>
@@ -205,22 +195,6 @@ const dateToYMD = (date: Date) => {
 
 const getFileFromTemplate = (templatePath: string): string => {
   return fs.readFileSync(templatePath, "utf-8");
-};
-
-// Assumes the lines end with \n
-const insertIntoFrontMatter = (fileContents: string, lines: string) => {
-  const delimiterMatcher = fileContents.matchAll(/^\s*---/gm);
-  delimiterMatcher.next();
-  const match = delimiterMatcher.next();
-  if (match.value) {
-    return (
-      fileContents.slice(0, match.value.index) +
-      lines +
-      fileContents.slice(match.value.index)
-    );
-  }
-
-  return "---\n" + lines + "---\n\n" + fileContents;
 };
 
 const formatFrontMatter = (
