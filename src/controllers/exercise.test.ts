@@ -195,4 +195,60 @@ describe("ExerciseController", () => {
       });
     });
   });
+
+  describe("rename matching", () => {
+    afterEach(() => {
+      mockFs.restore();
+    });
+
+    // Renames oldName in a set of workout files and returns their new contents.
+    const renameIn = async (
+      files: Record<string, string>,
+      oldName: string,
+      newName: string
+    ) => {
+      mockFs({ workouts: files });
+      await Database.initializeDatabase(":memory:", async () => {
+        await new DbController(testConfig).sync({ yes: true, silent: true });
+        await new ExerciseController(testConfig).rename(oldName, newName, {});
+      });
+      return Object.keys(files).map((f) =>
+        fs.readFileSync(`workouts/${f}`, "utf-8")
+      );
+    };
+
+    test("only renames exact name matches, not names it is a prefix of", async () => {
+      const files = {
+        "2023-09-24.gym": "# Squat\n225x5\n# Squat Jumps\nBWx10\n",
+        "2023-09-25.gym": "# Bench Press\n135x5\n& squat   \n135x5\n",
+        "2023-09-26.gym": "# Squat // heavy day\n315x1\n",
+      };
+
+      expect(await renameIn(files, "Squat", "Back Squat")).toEqual([
+        "# Back Squat\n225x5\n# Squat Jumps\nBWx10\n",
+        "# Bench Press\n135x5\n& Back Squat   \n135x5\n",
+        "# Back Squat // heavy day\n315x1\n",
+      ]);
+    });
+
+    test("treats regex characters in names literally", async () => {
+      const files = {
+        "2023-09-24.gym": "# D.B. Row (1-arm)\n80x10\n# DxBx Row (1-arm)\n80x10\n",
+      };
+
+      expect(await renameIn(files, "D.B. Row (1-arm)", "Row $1 $&")).toEqual([
+        "# Row $1 $&\n80x10\n# DxBx Row (1-arm)\n80x10\n",
+      ]);
+    });
+
+    test("handles CRLF line endings", async () => {
+      const files = {
+        "2023-09-24.gym": "# Squat\r\n225x5\r\n# Squat Jumps\r\nBWx10\r\n",
+      };
+
+      expect(await renameIn(files, "Squat", "Back Squat")).toEqual([
+        "# Back Squat\r\n225x5\r\n# Squat Jumps\r\nBWx10\r\n",
+      ]);
+    });
+  });
 });

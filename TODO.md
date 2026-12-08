@@ -4,8 +4,6 @@
 
 - **Exercise rename is not atomic** (`src/controllers/exercise.ts`): Regex replacement is applied directly to `.gym` files with no rollback if the process fails mid-way. Files could be left partially renamed on crash or disk error.
 
-- **Exercise names not regex-escaped** (`src/controllers/exercise.ts`): The rename command builds a regex from the raw exercise name. Names containing regex special characters (`.`, `*`, `(`, etc.) will misbehave.
-
 - **Bad UX for auto-inserted front-matter**: Going off memory here, which is fuzzy, but iirc there is no way to configure the auto-inserted fields in the frontmatter, and there is some awkward behavior when combined with templates. Need to revisit.
 
 ## Minor

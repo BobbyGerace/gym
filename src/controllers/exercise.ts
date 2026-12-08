@@ -190,6 +190,11 @@ const replaceExerciseInFile = (
   oldName: string,
   newName: string
 ) => {
-  const regex = new RegExp(`^(\\s*[#&]\\s*)(${escapeRegExp(oldName)})`, "gim");
+  // A name runs to the end of the line or the start of a // comment, so
+  // renaming "Squat" must not touch "Squat Jumps".
+  const regex = new RegExp(
+    `^([ \\t]*[#&][ \\t]*)(${escapeRegExp(oldName)})(?=[ \\t]*(?://|\\r?$))`,
+    "gim"
+  );
   return fileContents.replace(regex, `$1${escapeReplacement(newName)}`);
 };
