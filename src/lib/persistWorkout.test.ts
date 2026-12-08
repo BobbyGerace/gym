@@ -73,6 +73,46 @@ test("creates exercises correctly", async () => {
   });
 });
 
+test("saves a workout that uses a new exercise more than once", async () => {
+  await Database.initializeDatabase(":memory:", async (db) => {
+    const workout = `
+      # Squat
+      225x5
+
+      # Bench Press
+      135x5
+
+      & squat
+      135x5
+
+      # Squat
+      185x8
+    `;
+    await new PersistWorkout(db, defaultConfig).saveWorkout(
+      "2023-09-24.gym",
+      parseWorkout(workout),
+      null
+    );
+
+    const exRows = await db.query<{ name: string }>(
+      "select name from exercise order by id"
+    );
+    const exIRows = await db.query<{ name: string }>(
+      `select e.name from exercise_instance ei
+         join exercise e on e.id = ei.exercise_id
+       order by ei.sequence, ei.subsequence`
+    );
+    // The first spelling names the exercise.
+    expect(exRows.map((r) => r.name)).toEqual(["Squat", "Bench Press"]);
+    expect(exIRows.map((r) => r.name)).toEqual([
+      "Squat",
+      "Bench Press",
+      "Squat",
+      "Squat",
+    ]);
+  });
+});
+
 test("removes workout", async () => {
   await Database.initializeDatabase(":memory:", async (db) => {
     const fileName = "2023-09-24.gym";

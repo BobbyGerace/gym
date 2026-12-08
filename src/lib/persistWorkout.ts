@@ -92,10 +92,14 @@ export class PersistWorkout {
       exerciseNames
     );
 
+    // A workout can use the same exercise more than once, in any case. Insert
+    // each new one once, under the first spelling.
+    const seen = new Set(existingExerciseRows.map((r) => r.name.toLowerCase()));
     const newExerciseNames = exerciseNames.filter((exerciseName) => {
-      return !existingExerciseRows.some(
-        (row) => row.name.toLowerCase() === exerciseName.toLowerCase()
-      );
+      const key = exerciseName.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
     });
     let newExerciseRows: { id: number; name: string }[] = [];
     if (newExerciseNames.length > 0) {
