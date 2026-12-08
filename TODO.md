@@ -6,6 +6,4 @@
 
 ## Minor
 
-- **`-N` flag undocumented** (`gym workout history`): The name filter flag exists in the CLI but is missing from the README.
-
 - **Excercises can't start with certain characters**: `#`, `&`, and `//`. This is probably fine, but it should at least be documented.

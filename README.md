@@ -80,6 +80,12 @@ You can also view your rep PRs for a given exercise with `gym exercise prs <exer
 
 Both of these commands can also output JSON for use in other programs.
 
+You can list your recent workouts with `gym workout history`. Use `-n <number>` to limit how many it shows, and `-N <name>` to show only workouts whose front matter `name` matches exactly, case included:
+
+```
+gym workout history -n 10 -N "Bench Day"
+```
+
 ### Managing Workouts
 
 `gym` provides a number of commands for managing workouts.
