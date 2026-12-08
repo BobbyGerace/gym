@@ -1,7 +1,8 @@
 import { Config } from "../lib/config";
 import { Database } from "../lib/database";
-import { ParseError, parse, parseOrThrow } from "../lib/parser";
+import { ParseError, parse } from "../lib/parser";
 import { PersistWorkout } from "../lib/persistWorkout";
+import { parseWorkoutFiles } from "../lib/parseWorkoutFiles";
 import { formatDate } from "../lib/util";
 import fs from "fs";
 import path from "path";
@@ -63,18 +64,9 @@ export class WorkoutController {
 
   save = async (fileNames: string[]) => {
     await Database.open(this.config.databaseFile, async (db) => {
+      const workouts = parseWorkoutFiles(fileNames);
       const persist = new PersistWorkout(db, this.config);
-      for (let i = 0; i < fileNames.length; i++) {
-        const fileName = fileNames[i];
-        try {
-          const ast = parseOrThrow(fs.readFileSync(fileName, "utf-8"));
-          await persist.saveWorkout(fileName, ast);
-        } catch (e) {
-          if (e instanceof Error)
-            throw new Error(`Problem saving file ${fileName}: ${e.message}`);
-          else throw e;
-        }
-      }
+      await db.withTransaction(() => persist.saveWorkouts(workouts));
     });
   };
 

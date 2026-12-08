@@ -175,7 +175,12 @@ function openDatabase(databaseFile: string): Promise<sqlite3.Database> {
   return new Promise((resolve, reject) => {
     const db = new sqlite3.Database(databaseFile, (err) => {
       if (err) return reject(`Error opening database: ${err.message}`);
-      resolve(db);
+      // Deleting a workout relies on ON DELETE CASCADE. SQLite ignores this
+      // pragma inside a transaction, so it is set once per connection here.
+      db.run("PRAGMA foreign_keys = ON;", (err) => {
+        if (err) return reject(`Error opening database: ${err.message}`);
+        resolve(db);
+      });
     });
   });
 }

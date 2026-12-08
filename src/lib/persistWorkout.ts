@@ -53,6 +53,20 @@ export class PersistWorkout {
     return workoutId;
   }
 
+  // Run inside a transaction: each statement otherwise commits on its own,
+  // and every commit waits for the disk.
+  async saveWorkouts(workouts: { file: string; ast: Workout }[]) {
+    for (const { file, ast } of workouts) {
+      try {
+        await this.saveWorkout(file, ast);
+      } catch (e) {
+        if (e instanceof Error)
+          throw new Error(`Problem saving file ${file}: ${e.message}`);
+        else throw e;
+      }
+    }
+  }
+
   async saveExercises(
     workoutId: number,
     exercises: Exercise[]
@@ -208,7 +222,6 @@ export class PersistWorkout {
   }
 
   async deleteWorkout(fileName: string): Promise<void> {
-    await this.db.query(`PRAGMA foreign_keys = ON;`);
     await this.db.query(`DELETE FROM workout WHERE file_name = ?;`, [fileName]);
     await this.cleanUpExercises();
   }

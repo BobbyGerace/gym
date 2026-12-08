@@ -2,8 +2,6 @@
 
 ## Issues
 
-- **Separate transactions for every workout in `gym db sync`**: Adds a substantial amount of time when there are a lot of files, making the command multiple minutes for ~400 files when it should be sub-second.
-
 - **Exercise rename is not atomic** (`src/controllers/exercise.ts`): Regex replacement is applied directly to `.gym` files with no rollback if the process fails mid-way. Files could be left partially renamed on crash or disk error.
 
 - **Exercise names not regex-escaped** (`src/controllers/exercise.ts`): The rename command builds a regex from the raw exercise name. Names containing regex special characters (`.`, `*`, `(`, etc.) will misbehave.

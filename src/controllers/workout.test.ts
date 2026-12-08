@@ -1,4 +1,5 @@
 import { Database } from "../lib/database";
+import fs from "fs";
 import mockFs from "mock-fs";
 import { testConfig } from "../lib/config";
 import { WorkoutController } from "./workout";
@@ -98,6 +99,23 @@ hello: world
 
         // this part tests the flattening behavior for both kinds of repeat sets
         expect(sRows.length).toBe(10);
+      });
+    });
+
+    test("saves nothing when any file fails to parse", async () => {
+      fs.writeFileSync("workouts/2023-09-25.gym", "# Bench Press\nnot a set");
+
+      await Database.initializeDatabase(":memory:", async (db) => {
+        const save = new WorkoutController(testConfig).save([
+          "workouts/2023-09-24.gym",
+          "workouts/2023-09-25.gym",
+        ]);
+
+        await expect(save).rejects.toThrow(
+          /Could not parse 1 file\. Nothing was saved\.\nworkouts\/2023-09-25\.gym:/
+        );
+        const wRows = await db.query<any>("select * from workout");
+        expect(wRows.length).toBe(0);
       });
     });
   });
