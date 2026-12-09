@@ -12,6 +12,7 @@
     "test:single": "jest --watchAll=false ",
     "types": "tsc --noEmit",
     "build": "tsc --outDir build",
+    "prepublishOnly": "npm test && npm run build",
     "dev": "tsc --outDir build --watch"
   },
   "repository": {
