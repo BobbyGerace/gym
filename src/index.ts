@@ -15,7 +15,9 @@ const isInsideGymDir = cdToGymRoot();
 const config = getConfig();
 const program = new Command();
 
-program.version("1.0.4");
+// Resolves to the package root from both src/ and build/.
+const { version } = require("../package.json") as { version: string };
+program.version(version);
 
 function routeAllowAnywhere<T extends (...args: any) => any>(
   fn: T
