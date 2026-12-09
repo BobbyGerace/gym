@@ -48,6 +48,8 @@ export class EditFile {
       } else throw e;
     }
 
+    // Read the mtime before the contents; see parseWorkoutFiles.
+    const { mtimeMs } = fs.statSync(this.filePath);
     const fileContents = fs.readFileSync(this.filePath, "utf-8");
     const result = parse(fileContents);
     const { errors } = result;
@@ -61,14 +63,18 @@ export class EditFile {
     logger.log(DIVIDER + "\n");
 
     await this.showNewExercises(result);
-    await this.nextActionPrompt(result);
+    await this.nextActionPrompt(result, mtimeMs);
   }
 
-  private async saveWorkout(ast: Workout) {
+  private async saveWorkout(ast: Workout, fileMtime: number) {
     const persist = new PersistWorkout(this.db, this.config);
 
     try {
-      const workoutId = await persist.saveWorkout(this.fileName, ast);
+      const workoutId = await persist.saveWorkout(
+        this.fileName,
+        ast,
+        fileMtime
+      );
       logger.log(`Saved ${this.fileName} to database.`);
       return workoutId;
     } catch (e) {
@@ -105,7 +111,7 @@ export class EditFile {
     logger.log("\n");
   }
 
-  private async nextActionPrompt(ast: Workout) {
+  private async nextActionPrompt(ast: Workout, fileMtime: number) {
     const afterSaveGitAction = this.isGitRepo()
       ? this.config.afterSaveGitAction
       : "none";
@@ -126,7 +132,7 @@ export class EditFile {
       e: async () => this.begin(),
       c: async () => process.exit(0),
       s: async () => {
-        const workoutId = await this.saveWorkout(ast);
+        const workoutId = await this.saveWorkout(ast, fileMtime);
         if (["commit", "commit-push"].includes(afterSaveGitAction)) {
           await this.gitCommit(afterSaveGitAction === "commit-push");
         }
@@ -205,7 +211,6 @@ export class EditFile {
       if (andPush) {
         await this.runCommand("git", ["push"]);
       }
-      await this.runCommand("git", ["push"]);
     } catch {
       logger.error("Error committing and pushing to git.");
     }

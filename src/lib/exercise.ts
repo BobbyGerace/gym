@@ -1,8 +1,6 @@
 import { Config } from "./config";
 import { Database } from "./database";
 
-const MAX_REPS_FOR_PRS = 12;
-
 type ExerciseRow = { id: number; name: string };
 export type RepMax = {
   reps: number;
@@ -25,52 +23,21 @@ export class Exercise {
   }
 
   async rename(id: number, newName: string) {
-    await this.db.withTransaction(async () => {
-      // Update workout.updated_at for all the workouts that contain this exercise
-      // This is necessary to prevent a database sync
-      await this.db.query(
-        `
-        update workout
-        set updated_at = datetime('now')
-        where id in (
-          select workout_id
-          from exercise_instance
-          where exercise_id = ?
-        );
-      `,
-        [id]
-      );
-      await this.db.query("update exercise set name = ? where id = ?;", [
-        newName,
-        id,
-      ]);
-    });
+    await this.db.query("update exercise set name = ? where id = ?;", [
+      newName,
+      id,
+    ]);
   }
 
+  // Run inside a transaction; the rename command wraps it in one together
+  // with the file writes.
   async merge(fromId: number, intoId: number) {
-    await this.db.withTransaction(async () => {
-      // Update workout.updated_at for all the workouts that contain this exercise
-      // This is necessary to prevent a database sync
-      await this.db.query(
-        `
-        update workout
-        set updated_at = datetime('now')
-        where id in (
-          select workout_id
-          from exercise_instance
-          where exercise_id = ?
-        );
-      `,
-        [fromId]
-      );
+    await this.db.query(
+      "update exercise_instance set exercise_id = ? where exercise_id = ?;",
+      [intoId, fromId]
+    );
 
-      await this.db.query(
-        "update exercise_instance set exercise_id = ? where exercise_id = ?;",
-        [intoId, fromId]
-      );
-
-      await this.db.query("delete from exercise where id = ?;", [fromId]);
-    });
+    await this.db.query("delete from exercise where id = ?;", [fromId]);
   }
 
   async getExerciseByName(name: string): Promise<ExerciseRow | null> {
@@ -92,7 +59,7 @@ export class Exercise {
 
     // This feels kinda horrible, but it works. We can always refactor if
     // performance becomes an issue
-    for (let i = 1; i <= MAX_REPS_FOR_PRS; i++) {
+    for (let i = 1; i <= this.config.maxRepsForPrs; i++) {
       results = results.concat(
         await this.db.query<RepMax>(
           `

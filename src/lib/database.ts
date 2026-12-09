@@ -1,7 +1,7 @@
 import sqlite3 from "sqlite3";
 import fs from "fs";
 
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export class Database {
   private db: sqlite3.Database;
@@ -58,6 +58,7 @@ export class Database {
               file_name TEXT NOT NULL,
               front_matter JSON,
               workout_date DATETIME NOT NULL,
+              file_mtime REAL,
               created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
               updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
               UNIQUE(file_name)
@@ -175,7 +176,12 @@ function openDatabase(databaseFile: string): Promise<sqlite3.Database> {
   return new Promise((resolve, reject) => {
     const db = new sqlite3.Database(databaseFile, (err) => {
       if (err) return reject(`Error opening database: ${err.message}`);
-      resolve(db);
+      // Deleting a workout relies on ON DELETE CASCADE. SQLite ignores this
+      // pragma inside a transaction, so it is set once per connection here.
+      db.run("PRAGMA foreign_keys = ON;", (err) => {
+        if (err) return reject(`Error opening database: ${err.message}`);
+        resolve(db);
+      });
     });
   });
 }

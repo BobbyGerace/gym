@@ -30,7 +30,7 @@ test("getRepMaxPrs should get all rep max prs for an exercise", async () => {
     const exercise = new Exercise(getConfig(), db);
     for (let i = 0; i < workouts.length; i++) {
       const ast = parseWorkout(workouts[i]);
-      await persist.saveWorkout(`2023-08-0${i + 1}.gym`, ast);
+      await persist.saveWorkout(`2023-08-0${i + 1}.gym`, ast, null);
     }
     const exerciseId = (await exercise.getExerciseByName("Deadlift"))!.id;
     const prs = await exercise.getRepMaxPrs(exerciseId);
@@ -140,13 +140,34 @@ test("getRepMaxPrs should get all rep max prs for an exercise", async () => {
   });
 });
 
+test("getRepMaxPrs goes up to maxRepsForPrs reps", async () => {
+  await Database.initializeDatabase(":memory:", async (db) => {
+    await new PersistWorkout(db, defaultConfig).saveWorkout(
+      "2023-08-01.gym",
+      parseWorkout("# Deadlift\n135x15"),
+      null
+    );
+
+    const prRepsUpTo = async (maxRepsForPrs: number) => {
+      const exercise = new Exercise({ ...defaultConfig, maxRepsForPrs }, db);
+      const exerciseId = (await exercise.getExerciseByName("Deadlift"))!.id;
+      return (await exercise.getRepMaxPrs(exerciseId)).map((pr) => pr.reps);
+    };
+
+    expect(await prRepsUpTo(3)).toEqual([1, 2, 3]);
+    expect(await prRepsUpTo(15)).toEqual(
+      Array.from({ length: 15 }, (_, i) => i + 1)
+    );
+  });
+});
+
 test("getExerciseByName should get the exercise", async () => {
   await Database.initializeDatabase(":memory:", async (db) => {
     const persist = new PersistWorkout(db, defaultConfig);
     const ex = new Exercise(getConfig(), db);
     for (let i = 0; i < workouts.length; i++) {
       const ast = parseWorkout(workouts[i]);
-      await persist.saveWorkout(`2023-08-0${i + 1}.gym`, ast);
+      await persist.saveWorkout(`2023-08-0${i + 1}.gym`, ast, null);
     }
     const exercise = await ex.getExerciseByName("Deadlift");
 
@@ -160,7 +181,7 @@ test("getExerciseByName should be case insensitive", async () => {
     const ex = new Exercise(getConfig(), db);
     for (let i = 0; i < workouts.length; i++) {
       const ast = parseWorkout(workouts[i]);
-      await persist.saveWorkout(`2023-08-0${i + 1}.gym`, ast);
+      await persist.saveWorkout(`2023-08-0${i + 1}.gym`, ast, null);
     }
     const exercise = await ex.getExerciseByName("dEaDlIfT");
 

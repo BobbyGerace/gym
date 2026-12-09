@@ -4,7 +4,7 @@ import path from "path";
 import fs from "fs";
 import { yNPrompt } from "../lib/prompt";
 import { PersistWorkout } from "../lib/persistWorkout";
-import { parseOrThrow } from "../lib/parser";
+import { parseWorkoutFiles } from "../lib/parseWorkoutFiles";
 import { findChangedFiles } from "../lib/findChangedFiles";
 import { logger } from "../lib/logger";
 
@@ -54,25 +54,18 @@ export class DbController {
       const confirmed = options.yes || (await yNPrompt("Continue?"));
       if (!confirmed) return false;
 
+      const workouts = parseWorkoutFiles(
+        updated.concat(created),
+        path.join(process.cwd(), this.config.workoutDir)
+      );
+
       const persist = new PersistWorkout(db, this.config);
-      for (const file of deleted) {
-        await persist.deleteWorkout(file);
-      }
-      for (const file of updated.concat(created)) {
-        try {
-          const fileName = path.join(
-            process.cwd(),
-            this.config.workoutDir,
-            file
-          );
-          const ast = parseOrThrow(fs.readFileSync(fileName, "utf-8"));
-          await persist.saveWorkout(file, ast);
-        } catch (e) {
-          if (e instanceof Error)
-            throw new Error(`Problem saving file ${file}: ${e.message}`);
-          else throw e;
+      await db.withTransaction(async () => {
+        for (const file of deleted) {
+          await persist.deleteWorkout(file);
         }
-      }
+        await persist.saveWorkouts(workouts);
+      });
 
       log("Database synced successfully.");
       return true;

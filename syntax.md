@@ -24,7 +24,7 @@ Front matter keys are arbitrary and are for your own use. The only special key i
 
 ## Exercises
 
-Exercises are defined by a line starting with a `#` followed by the exercise name. The exercise name is case-insensitive and may contain spaces. Below the exercise is a list of sets.
+Exercises are defined by a line starting with a `#` followed by the exercise name. The exercise name is case-insensitive and may contain spaces. It can't start with `#` or `&`, and it can't contain `//`, which starts a comment. Below the exercise is a list of sets.
 
 You may indicate that an exercise is supersetted with the previous exercise by beginning the line with `&` instead of `#`.
 

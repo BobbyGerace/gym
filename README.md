@@ -45,6 +45,8 @@ gym workout new --template templates/upper-body.gym
 gym workout new --template <(./my-531-generator --week 1 --training-max 225)
 ```
 
+`gym workout new` sets the front matter's `date:` to the workout's date (`--date`, or today) and, with `--name`, its `name:`. Each replaces the template's line where it stands, so a template controls the order of its fields. Without `--name`, a template's `name:` is used in the file name.
+
 ### Workout Syntax
 
 Workouts are defined using a simple DSL. They may optionally include a YAML-like front matter. Here's an example workout:
@@ -70,7 +72,7 @@ Workouts also support supersets, comments, RPE, and arbitrary metadata for sets.
 
 #### A Note on Exercise Names
 
-Exercises are case insensitive and may contain any character. Upon saving a workout, exercises will be matched to existing exercises in the database. If a match is found, the existing exercise will be updated with the new data. If no match is found, a new exercise will be created. It is helpful to have an autocomplete feature in your editor to avoid creating duplicate exercises.
+Exercises are case insensitive and may contain any character, with two exceptions: a name can't start with `#` or `&`, and it can't contain `//`, which starts a comment. Upon saving a workout, exercises will be matched to existing exercises in the database. If a match is found, the existing exercise will be updated with the new data. If no match is found, a new exercise will be created. It is helpful to have an autocomplete feature in your editor to avoid creating duplicate exercises.
 
 ### History and PRs
 
@@ -79,6 +81,12 @@ You can view your recent history for a given exercise with `gym exercise history
 You can also view your rep PRs for a given exercise with `gym exercise prs <exerciseName>`.
 
 Both of these commands can also output JSON for use in other programs.
+
+You can list your recent workouts with `gym workout history`. Use `-n <number>` to limit how many it shows, and `-N <name>` to show only workouts whose front matter `name` matches exactly, case included:
+
+```
+gym workout history -n 10 -N "Bench Day"
+```
 
 ### Managing Workouts
 
@@ -110,6 +118,7 @@ Gym uses a JSON config file to store settings. The config file will be automatic
 - `workoutDir`: (string) The directory where workout files are saved. Defaults to `workouts`.
 - `unitSystem`: ("imperial" | "metric") The unit system to use. Defaults to `imperial`.
 - `e1rmFormula`: ("brzycki" | "epley") The formula to use for calculating estimated one rep max. Defaults to `brzycki`.
+- `maxRepsForPrs`: (number) The highest rep count `gym exercise prs` and new-PR messages track. Defaults to `12`.
 - `afterSaveGitAction`: ("commit" | "commit-push" | "none") The action to take after saving a workout. Note that upstream must be set in your git config for `commit-push` to work. Defaults to `none`.
 - `locale`: (string) The locale to use for date formatting. Defaults to `en-US`.
 
